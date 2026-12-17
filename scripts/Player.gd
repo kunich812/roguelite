@@ -13,7 +13,7 @@ func _physics_process(delta: float) -> void:
         direction.y = Input.get_axis("move_up", "move_down")
         velocity = direction.normalized() * speed
         move_and_slide()
-        
+
         if Input.is_action_just_pressed("shoot"):
             shoot()
 
@@ -21,10 +21,10 @@ func shoot() -> void:
     if weapon == null:
         return
     var mouse_pos := get_global_mouse_position()
-    var direction := (mouse_pos - global_position).normalized()
-    
+    var dir := (mouse_pos - global_position).normalized()
+
     var bullet := preload("res://scenes/Bullet.tscn").instantiate()
-    bullet.global_position = global_position
-    bullet.direction = direction
+    bullet.global_position = global_position + dir * 20.0
+    bullet.direction = dir
     bullet.damage = weapon.effective_base_damage()
-    get_tree().root.add_child(bullet)
+    get_tree().current_scene.add_child(bullet)
