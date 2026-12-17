@@ -12,7 +12,7 @@ func _ready() -> void:
     layer.add_child(_hud)
     GameLoop.phase_changed.connect(_on_phase_changed)
     _refresh_hud()
-    print("=== Vertical slice boot ===")
+    print("=== Vertical slice boot (HUD build) ===")
     print("Space — бой/пауза, WASD — движение, ЛКМ — выстрел")
 
 func _on_phase_changed(_p: GameLoop.Phase) -> void:
@@ -20,11 +20,17 @@ func _on_phase_changed(_p: GameLoop.Phase) -> void:
 
 func _refresh_hud() -> void:
     var inv := "открыт" if GameLoop.is_inventory_open_allowed() else "ЗАКРЫТ"
-    _hud.text = "Фаза: %s   инвентарь: %s\nSpace — начать/закончить бой · WASD — движение · ЛКМ — выстрел" % [GameLoop.phase_name(), inv]
+    var w := get_node_or_null("Player")
+    var wname := "нет оружия"
+    if w and w.weapon:
+        wname = "%s (урон %s)" % [w.weapon.display_name, w.weapon.effective_base_damage()]
+    _hud.text = "Фаза: %s   инвентарь: %s   оружие: %s\nSpace — начать/закончить бой · WASD — движение · ЛКМ — выстрел" % [GameLoop.phase_name(), inv, wname]
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("start_combat"):
         if GameLoop.phase == GameLoop.Phase.PREP:
             GameLoop.enter_combat()
+            print(">>> БОЙ НАЧАЛСЯ <<<")
         elif GameLoop.phase == GameLoop.Phase.COMBAT:
             GameLoop.enter_reward()
+            print(">>> БОЙ ЗАКОНЧЕН <<<")
