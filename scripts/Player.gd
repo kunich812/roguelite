@@ -3,6 +3,9 @@ extends CharacterBody2D
 @export var speed: float = 200.0
 @export var weapon: WeaponData
 
+func _ready() -> void:
+    add_to_group("player")
+
 func _physics_process(delta: float) -> void:
     if GameLoop.phase == GameLoop.Phase.COMBAT:
         var direction := Vector2.ZERO
@@ -19,4 +22,9 @@ func shoot() -> void:
         return
     var mouse_pos := get_global_mouse_position()
     var direction := (mouse_pos - global_position).normalized()
-    print("Выстрел! Урон:", weapon.effective_base_damage(), " Направление:", direction)
+    
+    var bullet := preload("res://scenes/Bullet.tscn").instantiate()
+    bullet.global_position = global_position
+    bullet.direction = direction
+    bullet.damage = weapon.effective_base_damage()
+    get_tree().root.add_child(bullet)
