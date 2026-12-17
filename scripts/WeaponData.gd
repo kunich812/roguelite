@@ -3,10 +3,9 @@ extends Resource
 
 @export var display_name: String = "Стартовый пистолет"
 @export var base_damage: float = 10.0
+@export var range: float = 600.0
 # Кап мета-прокачки стартового оружия: сырой урон не выше +30% (канон, Прогрессия).
 @export var max_meta_multiplier: float = 1.3
-
-# Множитель от мета-прокачки. В бою/забеге не меняется.
 @export var meta_multiplier: float = 1.0
 
 func effective_base_damage() -> float:

@@ -27,4 +27,5 @@ func shoot() -> void:
     bullet.global_position = global_position + dir * 20.0
     bullet.direction = dir
     bullet.damage = weapon.effective_base_damage()
+    bullet.max_range = weapon.range
     get_tree().current_scene.add_child(bullet)
