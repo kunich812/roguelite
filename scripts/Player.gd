@@ -1,20 +1,23 @@
 extends CharacterBody2D
 
 @export var speed: float = 200.0
+@export var max_hp: float = 100.0
 @export var weapon: WeaponData
+
+var hp: float = 100.0
 
 func _ready() -> void:
     add_to_group("player")
+    hp = max_hp
     if weapon == null:
         weapon = WeaponData.new()
-        print("Player: weapon был null, создан fallback ", weapon.display_name)
 
 func _physics_process(_delta: float) -> void:
     if Input.is_action_just_pressed("shoot"):
         if GameLoop.phase == GameLoop.Phase.COMBAT:
             shoot()
         else:
-            print("ЛКМ вне боя (фаза ", GameLoop.phase_name(), ") — стрельба только в COMBAT, жми Space")
+            print("ЛКМ вне боя — жми Space")
     if GameLoop.phase != GameLoop.Phase.COMBAT:
         return
     var direction := Vector2.ZERO
@@ -25,7 +28,6 @@ func _physics_process(_delta: float) -> void:
 
 func shoot() -> void:
     if weapon == null:
-        print("shoot: weapon NULL — это баг wiring")
         return
     var dir := (get_global_mouse_position() - global_position).normalized()
     var bullet := preload("res://scenes/Bullet.tscn").instantiate()
@@ -33,5 +35,16 @@ func shoot() -> void:
     bullet.global_position = global_position + dir * 20.0
     bullet.direction = dir
     bullet.damage = weapon.effective_base_damage()
-    bullet.max_range = weapon.range
-    print("shoot: ", weapon.display_name, " dmg=", bullet.damage, " dir=", dir)
+    bullet.max_range = weapon.attack_range
+
+func take_damage(amount: float) -> void:
+    hp -= amount
+    print("Игрок получил урон:", amount, " HP:", hp)
+    if hp <= 0:
+        die()
+
+func die() -> void:
+    RunState.on_player_death()
+    hp = max_hp
+    GameLoop.enter_prep()
+    print("Новый забег: HP восстановлен, фаза PREP")
