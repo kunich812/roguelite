@@ -9,5 +9,5 @@ extends Resource
 @export var meta_multiplier: float = 1.0
 
 func effective_base_damage() -> float:
-    var clamped := clampf(meta_multiplier, 1.0, max_meta_multiplier)
-    return base_damage * clamped
+	var clamped := clampf(meta_multiplier, 1.0, max_meta_multiplier)
+	return base_damage * clamped

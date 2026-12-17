@@ -7,6 +7,9 @@ extends CharacterBody2D
 
 var _cooldown: float = 0.0
 
+func _ready() -> void:
+    add_to_group("enemy")
+
 func _physics_process(delta: float) -> void:
     if GameLoop.phase != GameLoop.Phase.COMBAT:
         return
