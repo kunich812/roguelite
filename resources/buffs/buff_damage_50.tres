@@ -6,4 +6,4 @@
 script = ExtResource("1")
 display_name = "Берсерк +50%"
 damage_multiplier = 1.5
-description = "+50% к урону оружия (рискованно)"
+description = "+50% к урону оружия"

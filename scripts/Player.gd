@@ -3,9 +3,8 @@ extends CharacterBody2D
 @export var speed: float = 200.0
 @export var max_hp: float = 100.0
 @export var weapon: WeaponData
-var buffs: Array = []  # макс 2 элемента, тип BuffData
-
 var hp: float = 100.0
+var buffs: Array = []  # макс 2, тип BuffData; горят при смерти и при новом круге
 
 func _ready() -> void:
     add_to_group("player")
@@ -15,7 +14,6 @@ func _ready() -> void:
         weapon = WeaponData.new()
 
 func _physics_process(_delta: float) -> void:
-    # Канон: в бою закрыт ИНВЕНТАРЬ, не ноги. Движение всегда.
     var direction := Vector2.ZERO
     direction.x = Input.get_axis("move_left", "move_right")
     direction.y = Input.get_axis("move_up", "move_down")
@@ -38,16 +36,6 @@ func shoot() -> void:
     bullet.damage = effective_damage()
     bullet.max_range = weapon.attack_range
 
-func take_damage(amount: float) -> void:
-    hp -= amount
-    print("Игрок получил урон:", amount, " HP:", hp)
-    if hp <= 0:
-        die()
-
-func die() -> void:
-    RunState.on_player_death()
-    hp = max_hp
-    print("Новый забег: HP восстановлен, данжен сброшен")
 func get_buff_multiplier() -> float:
     var mult := 1.0
     for b in buffs:
@@ -62,7 +50,18 @@ func effective_damage() -> float:
 func try_add_buff(buff: BuffData) -> void:
     if buffs.size() < 2:
         buffs.append(buff)
-        print("БАФ добавлен:", buff.display_name, " (слотов:", buffs.size(), "/2)")
+        print("БАФ добавлен: %s (слотов: %s/2, множитель: x%.2f)" % [buff.display_name, buffs.size(), get_buff_multiplier()])
     else:
-        print("БАФОВ МАКСИМУМ (2/2) — выбери замену или откажись")
-        # TODO: UI замены бафа (следующий слой)
+        print("БАФОВ МАКСИМУМ (2/2): %s не взят — UI замены будет следующим слоем" % buff.display_name)
+
+func take_damage(amount: float) -> void:
+    hp -= amount
+    print("Игрок получил урон:", amount, " HP:", hp)
+    if hp <= 0:
+        die()
+
+func die() -> void:
+    buffs.clear()
+    RunState.on_player_death()
+    hp = max_hp
+    print("Новый забег: HP восстановлен, бафы и добыча сгорели")
