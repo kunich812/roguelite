@@ -1,4 +1,5 @@
 extends CharacterBody2D
+var _dead := false
 const PICKUP := preload("res://scenes/Pickup.tscn")
 
 @export var speed: float = 100.0
@@ -28,16 +29,19 @@ func _physics_process(delta: float) -> void:
 			player.take_damage(contact_damage)
 
 func take_damage(amount: float) -> void:
+	if _dead: return
 	health -= amount
 	print("Враг получил урон:", amount, " HP:", health)
 	if health <= 0:
 		die()
 
 func die() -> void:
+	if _dead: return
+	_dead = true
 	print("Враг уничтожен")
 	var pk := PICKUP.instantiate()
 	pk.global_position = global_position
-	get_tree().current_scene.add_child(pk)
+	get_tree().current_scene.add_child.call_deferred(pk)
 	RunState.add_meta(2)
 	RunState.add_run_currency(5)
 	queue_free()
