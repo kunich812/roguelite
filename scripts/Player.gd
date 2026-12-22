@@ -20,7 +20,7 @@ func _physics_process(_delta: float) -> void:
     direction.y = Input.get_axis("move_up", "move_down")
     velocity = direction.normalized() * speed
     move_and_slide()
-    if Input.is_action_just_pressed("shoot"):
+    if Input.is_action_just_pressed("shoot") and get_viewport().gui_get_hovered_control() == null:
         if GameLoop.phase == GameLoop.Phase.COMBAT:
             shoot()
         else:
