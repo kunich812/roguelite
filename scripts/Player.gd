@@ -52,7 +52,23 @@ func try_add_buff(buff: BuffData) -> void:
         buffs.append(buff)
         print("БАФ добавлен: %s (слотов: %s/2, множитель: x%.2f)" % [buff.display_name, buffs.size(), get_buff_multiplier()])
     else:
-        print("БАФОВ МАКСИМУМ (2/2): %s не взят — UI замены будет следующим слоем" % buff.display_name)
+        print("БАФОВ МАКСИМУМ (2/2): открываю UI замены")
+        _open_replace_popup(buff)
+
+func _open_replace_popup(new_buff: BuffData) -> void:
+    var popup := preload("res://scenes/BuffReplacePopup.tscn").instantiate()
+    popup.setup(new_buff, buffs)
+    popup.buff_replaced.connect(_on_buff_replaced)
+    popup.buff_rejected.connect(_on_buff_rejected)
+    get_tree().current_scene.add_child(popup)
+
+func _on_buff_replaced(new_buff: BuffData, index: int) -> void:
+    var old_name := buffs[index].display_name
+    buffs[index] = new_buff
+    print("БАФ заменён: %s → %s (множитель: x%.2f)" % [old_name, new_buff.display_name, get_buff_multiplier()])
+
+func _on_buff_rejected() -> void:
+    print("БАФ отклонён: слоты остались прежними")
 
 func take_damage(amount: float) -> void:
     hp -= amount
