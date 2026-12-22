@@ -1,5 +1,5 @@
 extends Area2D
-# Выпадающая добыча забега. Подбор касанием игрока. ГОРИТ при смерти (лежит в RunState.run_loot).
+
 var loot_name: String = "добыча с врага"
 var currency: int = 5
 

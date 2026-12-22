@@ -1,5 +1,4 @@
 extends Node
-# Единственный источник экономики (канон: две валюты; забег горит, мета не горит).
 signal run_reset
 var run_loot: Array = []
 var run_currency: int = 0
@@ -48,7 +47,6 @@ func _unhandled_input(event: InputEvent) -> void:
             else:
                 add_meta(10)
 
-# --- DEBUG-панель: сброс меты. В релизе живёт только в мета-меню, не в бою. ---
 func _build_debug_panel() -> void:
     var layer := CanvasLayer.new()
     layer.layer = 20

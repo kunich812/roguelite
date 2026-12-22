@@ -33,10 +33,9 @@ func phase_name() -> String:
         Phase.REWARD: return "REWARD"
     return "?"
 
+# Канон: инвентарь закрыт ТОЛЬКО в бою. Коннекторы = безопасная зона.
 func is_inventory_open_allowed() -> bool:
-    if phase == Phase.COMBAT:
-        return false
-    return true  # PREP, REWARD и коннекторы (канон: коннекторы = безопасная зона)
+    return phase != Phase.COMBAT
 
 func is_in_safe_zone() -> bool:
-    return phase != Phase.COMBAT  # PREP, REWARD и коннекторы
+    return phase != Phase.COMBAT

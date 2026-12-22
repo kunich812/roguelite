@@ -1,5 +1,4 @@
 extends Node
-# Телеметрия темпа (канон: калибровка после вертикального среза, реальные минуты).
 const SAVE := "user://calibration.save"
 var _run_start := 0
 var _combat_start := 0
@@ -86,9 +85,6 @@ func _save() -> void:
 
 func _load() -> void:
     if FileAccess.file_exists(SAVE):
-        var f := FileAccess.open(SAVE_PATH_SAFE(), FileAccess.READ)
+        var f := FileAccess.open(SAVE, FileAccess.READ)
         if f:
             _runs = f.get_var()
-
-func SAVE_PATH_SAFE() -> String:
-    return SAVE
