@@ -34,5 +34,6 @@ func take_damage(amount: float) -> void:
 
 func die() -> void:
 	print("Враг уничтожен")
+	MetaVault.add(2)
 	RunState.add_run_currency(5)
 	queue_free()
