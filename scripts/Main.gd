@@ -9,7 +9,6 @@ var _hud: Label
 var _rooms: Array = []
 var _current_room_index: int = 0
 var _waiting_for_cycle := false
-var _cycle_trigger: Area2D = null
 
 func _ready() -> void:
     var layer := CanvasLayer.new()
@@ -56,6 +55,11 @@ func _on_room_entered(room: Node2D) -> void:
 
 func _process(_delta: float) -> void:
     _refresh_hud()
+    if _waiting_for_cycle and _room_at_player() != _rooms[_rooms.size() - 1]:
+        _waiting_for_cycle = false
+        _rearm_dungeon.call_deferred()
+        print(">>> НОВЫЙ КРУГ <<< добыча забега сохранена, комнаты перезаряжены")
+        return
     if GameLoop.phase == GameLoop.Phase.COMBAT and get_tree().get_nodes_in_group("enemy").is_empty():
         var room: Node2D = _rooms[_current_room_index]
         room.cleared = true
@@ -63,8 +67,7 @@ func _process(_delta: float) -> void:
         GameLoop.enter_reward()
         if _current_room_index == _rooms.size() - 1:
             _waiting_for_cycle = true
-            _activate_cycle_trigger()
-            print(">>> ДАНЖЕН ПРОЙДЕН <<< собери лут и вернись в стартовую")
+            print(">>> ДАНЖЕН ПРОЙДЕН <<< собери лут и выйди из комнаты — начнётся новый круг")
         else:
             print(">>> КОМНАТА ЗАЧИЩЕНА <<< двери открыты — иди в следующую комнату")
 
@@ -85,7 +88,7 @@ func _refresh_hud() -> void:
         GameLoop.Phase.COMBAT:
             hint = "двери заперты — зачисти комнату"
         GameLoop.Phase.REWARD:
-            hint = "вернись в стартовую (новый круг)" if _waiting_for_cycle else "иди в следующую комнату"
+            hint = "собери лут и выйди из комнаты 3" if _waiting_for_cycle else "иди в следующую комнату"
     _hud.text = "Фаза: %s  инв: %s  HP: %s  врагов: %s  комната: %s/3  оружие: %s\nДобыча забега: %s предм. / %s валюты (горит)   Мета: %s (не горит)\n%s · WASD · ЛКМ · L — тест-добыча" % [GameLoop.phase_name(), inv, hp_txt, enemies, _current_room_index + 1, wname, RunState.run_loot.size(), RunState.run_currency, RunState.meta_currency, hint]
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -124,35 +127,11 @@ func _force_exit_combat() -> void:
     GameLoop.enter_reward()
     print(">>> БОЙ ЗАКОНЧЕН (вручную) <<<")
 
-func _activate_cycle_trigger() -> void:
-    if _cycle_trigger == null:
-        _cycle_trigger = Area2D.new()
-        _cycle_trigger.name = "CycleTrigger"
-        var col := CollisionShape2D.new()
-        var shape := CircleShape2D.new()
-        shape.radius = 60.0
-        col.shape = shape
-        _cycle_trigger.add_child(col)
-        _rooms[0].add_child(_cycle_trigger)
-        _cycle_trigger.global_position = _rooms[0].get_node("SpawnPoint").global_position
-        _cycle_trigger.body_entered.connect(_on_cycle_trigger)
-    _cycle_trigger.monitoring = true
-    print(">>> ТРИГГЕР АКТИВЕН <<< зайди в круг у спавна в стартовой")
-
-func _on_cycle_trigger(body: Node2D) -> void:
-    if _waiting_for_cycle and body.is_in_group("player"):
-        _waiting_for_cycle = false
-        _cycle_trigger.monitoring = false
-        _rearm_dungeon()
-        print(">>> НОВЫЙ КРУГ <<< добыча забега сохранена, комнаты перезаряжены")
-
 func _reset_run() -> void:
-    _rearm_dungeon()
+    _rearm_dungeon.call_deferred()
 
 func _rearm_dungeon() -> void:
     _waiting_for_cycle = false
-    if _cycle_trigger != null:
-        _cycle_trigger.monitoring = false
     for enemy in get_tree().get_nodes_in_group("enemy"):
         enemy.queue_free()
     for pk in get_tree().get_nodes_in_group("pickup"):
