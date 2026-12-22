@@ -4,7 +4,7 @@ extends CharacterBody2D
 @export var max_hp: float = 100.0
 @export var weapon: WeaponData
 var hp: float = 100.0
-var buffs: Array = []  # макс 2, тип BuffData; горят при смерти и при новом круге
+var buffs: Array[BuffData] = []  # макс 2, тип BuffData; горят при смерти и при новом круге
 
 func _ready() -> void:
     add_to_group("player")
@@ -63,7 +63,7 @@ func _open_replace_popup(new_buff: BuffData) -> void:
     get_tree().current_scene.add_child(popup)
 
 func _on_buff_replaced(new_buff: BuffData, index: int) -> void:
-    var old_name := buffs[index].display_name
+    var old_name: String = buffs[index].display_name
     buffs[index] = new_buff
     print("БАФ заменён: %s → %s (множитель: x%.2f)" % [old_name, new_buff.display_name, get_buff_multiplier()])
 
