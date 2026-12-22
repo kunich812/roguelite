@@ -81,11 +81,11 @@ func _refresh_hud() -> void:
 	_hud.text = "Фаза: %s  инв: %s  HP: %s  врагов: %s  комната: %s/3  оружие: %s\nДобыча забега: %s предм. / %s валюты (горит)   Мета: %s (не горит)\n%s · WASD · ЛКМ · L — тест-добыча" % [GameLoop.phase_name(), inv, hp_txt, enemies, _current_room_index + 1, wname, RunState.run_loot.size(), RunState.run_currency, RunState.meta_currency, hint]
 
 func _unhandled_input(event: InputEvent) -> void:
-    if _dungeon_cleared and event.is_action_pressed("start_combat"):
-        var r := _room_at_player()
-        if r and r.index == 0:
-            _new_cycle()
-            return
+	if _dungeon_cleared and event.is_action_pressed("start_combat"):
+		var r := _room_at_player()
+		if r and r.index == 0:
+			_new_cycle()
+			return
 	if event.is_action_pressed("start_combat"):
 		match GameLoop.phase:
 			GameLoop.Phase.PREP:
@@ -122,9 +122,9 @@ func _force_exit_combat() -> void:
 	print(">>> БОЙ ЗАКОНЧЕН (вручную) <<<")
 
 func _reset_run() -> void:
-    _dungeon_cleared = false
-    for pk in get_tree().get_nodes_in_group("pickup"):
-        pk.queue_free()
+	_dungeon_cleared = false
+	for pk in get_tree().get_nodes_in_group("pickup"):
+		pk.queue_free()
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		enemy.queue_free()
 	for r in _rooms:
@@ -135,13 +135,13 @@ func _reset_run() -> void:
 	GameLoop.enter_prep()
 
 func _new_cycle() -> void:
-    _dungeon_cleared = false
-    for pk in get_tree().get_nodes_in_group("pickup"):
-        pk.queue_free()
-    for r in _rooms:
-        r.cleared = false
-        r.unlock_doors()
-    _current_room_index = 0
-    get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
-    GameLoop.enter_prep()
-    print(">>> НОВЫЙ КРУГ <<< добыча забега сохранена, комнаты перезаряжены")
+	_dungeon_cleared = false
+	for pk in get_tree().get_nodes_in_group("pickup"):
+		pk.queue_free()
+	for r in _rooms:
+		r.cleared = false
+		r.unlock_doors()
+	_current_room_index = 0
+	get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
+	GameLoop.enter_prep()
+	print(">>> НОВЫЙ КРУГ <<< добыча забега сохранена, комнаты перезаряжены")
