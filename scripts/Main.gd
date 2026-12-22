@@ -3,9 +3,10 @@ extends Node2D
 const ENEMY_SCENE := preload("res://scenes/Enemy.tscn")
 const ROOM_SCENE := preload("res://rooms/RoomTemplate.tscn")
 const CONNECTOR_SCENE := preload("res://rooms/Connector.tscn")
+const ROOM_SPACING := 800.0
 
 var _hud: Label
-var _rooms: Array[Node2D] = []
+var _rooms: Array = []
 var _current_room_index: int = 0
 
 func _ready() -> void:
@@ -16,28 +17,21 @@ func _ready() -> void:
     _hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _hud.add_theme_font_size_override("font_size", 18)
     layer.add_child(_hud)
+    _build_dungeon()
+    get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
     print("=== Vertical slice boot (dungeon graph build) ===")
     print("Space — бой/след.комната · WASD · ЛКМ · L — тест-добыча")
-    _build_dungeon()
 
 func _build_dungeon() -> void:
-    # Цепочка из 3 комнат с коннекторами (канон: стартовая → враги → магазин → босс)
-    # Сейчас: стартовая (PREP) → бой → бой
     for i in range(3):
         var room := ROOM_SCENE.instantiate()
-        room.position = Vector2(i * 800, 0)
+        room.position = Vector2(i * ROOM_SPACING, 0)
         add_child(room)
         _rooms.append(room)
-        
         if i < 2:
             var conn := CONNECTOR_SCENE.instantiate()
-            conn.position = Vector2(i * 800 + 400, 0)
+            conn.position = Vector2(i * ROOM_SPACING + 400.0, 0)
             add_child(conn)
-    
-    # Игрок в стартовой комнате
-    var player := get_node("Player")
-    player.position = _rooms[0].get_node("SpawnPoint").position
-    
     print("Данжен построен: 3 комнаты + 2 коннектора")
 
 func _process(_delta: float) -> void:
@@ -75,15 +69,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _enter_room_combat() -> void:
     GameLoop.enter_combat()
     print(">>> БОЙ НАЧАЛСЯ (комната %s) <<<" % (_current_room_index + 1))
-    var room := _rooms[_current_room_index]
+    var room: Node2D = _rooms[_current_room_index]
     for marker in room.get_children():
         if marker.is_in_group("enemy_spawn"):
             var e := ENEMY_SCENE.instantiate()
-            e.position = marker.global_position
+            e.global_position = marker.global_position
             add_child(e)
 
 func _force_exit_combat() -> void:
-    # Фикс дыры: при ручном выходе убиваем всех врагов
     for enemy in get_tree().get_nodes_in_group("enemy"):
         enemy.queue_free()
     GameLoop.enter_reward()
@@ -92,9 +85,10 @@ func _force_exit_combat() -> void:
 func _next_room() -> void:
     if _current_room_index < _rooms.size() - 1:
         _current_room_index += 1
-        var player := get_node("Player")
-        player.position = _rooms[_current_room_index].get_node("SpawnPoint").position
+        get_node("Player").global_position = _rooms[_current_room_index].get_node("SpawnPoint").global_position
         _enter_room_combat()
     else:
-        print(">>> ДАНЖЕН ПРОЙДЕН <<<")
+        print(">>> ДАНЖЕН ПРОЙДЕН <<< возврат в стартовую")
+        _current_room_index = 0
+        get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
         GameLoop.enter_prep()
