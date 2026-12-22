@@ -1,4 +1,5 @@
 extends CharacterBody2D
+const PICKUP := preload("res://scenes/Pickup.tscn")
 
 @export var speed: float = 100.0
 @export var health: float = 50.0
@@ -34,6 +35,9 @@ func take_damage(amount: float) -> void:
 
 func die() -> void:
 	print("Враг уничтожен")
-	MetaVault.add(2)
+	var pk := PICKUP.instantiate()
+	pk.global_position = global_position
+	get_tree().current_scene.add_child(pk)
+	RunState.add_meta(2)
 	RunState.add_run_currency(5)
 	queue_free()
