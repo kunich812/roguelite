@@ -18,6 +18,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 
 GameLoop="*res://scripts/GameLoop.gd"
 RunState="*res://scripts/RunState.gd"
+Calibration="*res://scripts/Calibration.gd"
 
 [display]
 
