@@ -61,18 +61,26 @@ func _build_doors() -> void:
     body.name = "DoorLocks"
     add_child(body)
     for side in [-1.0, 1.0]:
+        var center := Vector2(side * (HALF.x + THICK / 2.0), 0)
+        # Порог проёма: читается как проход, а не дыра в стене.
+        var threshold := ColorRect.new()
+        threshold.color = Color(0.20, 0.20, 0.22)
+        threshold.position = center - Vector2(THICK, DOOR_HALF * 2.0) / 2.0
+        threshold.size = Vector2(THICK, DOOR_HALF * 2.0)
+        body.add_child(threshold)
         var cs := CollisionShape2D.new()
         var rs := RectangleShape2D.new()
         rs.size = Vector2(THICK, DOOR_HALF * 2.0)
         cs.shape = rs
-        cs.position = Vector2(side * (HALF.x + THICK / 2.0), 0)
+        cs.position = center
         cs.disabled = true
         body.add_child(cs)
         _door_shapes.append(cs)
         var vis := ColorRect.new()
         vis.color = Color(0.75, 0.15, 0.15)
-        vis.position = cs.position - rs.size / 2.0
+        vis.position = center - rs.size / 2.0
         vis.size = rs.size
+        vis.z_index = 5
         vis.visible = false
         body.add_child(vis)
         _door_visuals.append(vis)

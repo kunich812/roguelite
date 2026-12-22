@@ -18,9 +18,10 @@ func _ready() -> void:
     _hud.add_theme_font_size_override("font_size", 18)
     layer.add_child(_hud)
     _build_dungeon()
+    RunState.run_reset.connect(_reset_run)
     get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
-    print("=== Vertical slice boot (arena-lock build) ===")
-    print("Space — первый бой · вход в боевую комнату — след.бой · WASD · ЛКМ · L — добыча")
+    print("=== Vertical slice boot (free-roam build) ===")
+    print("Space — первый бой в стартовой · вход в боевую комнату — бой · WASD всегда · ЛКМ в бою · L — добыча")
 
 func _build_dungeon() -> void:
     for i in range(3):
@@ -36,10 +37,18 @@ func _build_dungeon() -> void:
             add_child(conn)
     print("Данжен построен: 3 комнаты + 2 коннектора")
 
+func _room_at_player() -> Node2D:
+    var p := get_node("Player") as Node2D
+    for room in _rooms:
+        var d: Vector2 = p.global_position - room.global_position
+        if absf(d.x) < 300.0 and absf(d.y) < 200.0:
+            return room
+    return null
+
 func _on_room_entered(room: Node2D) -> void:
     if room.cleared or room.index == 0:
         return
-    if GameLoop.phase != GameLoop.Phase.REWARD:
+    if GameLoop.phase == GameLoop.Phase.COMBAT:
         return
     _start_combat(room)
 
@@ -73,7 +82,11 @@ func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("start_combat"):
         match GameLoop.phase:
             GameLoop.Phase.PREP:
-                _start_combat(_rooms[0])
+                var room := _room_at_player()
+                if room and not room.cleared:
+                    _start_combat(room)
+                else:
+                    print("Первый бой — Space в стартовой комнате, или просто войди в боевую")
             GameLoop.Phase.COMBAT:
                 _force_exit_combat()
     elif event.is_action_pressed("debug_loot"):
@@ -102,6 +115,8 @@ func _force_exit_combat() -> void:
     print(">>> БОЙ ЗАКОНЧЕН (вручную) <<<")
 
 func _reset_run() -> void:
+    for enemy in get_tree().get_nodes_in_group("enemy"):
+        enemy.queue_free()
     for r in _rooms:
         r.cleared = false
         r.unlock_doors()

@@ -14,18 +14,17 @@ func _ready() -> void:
         weapon = WeaponData.new()
 
 func _physics_process(_delta: float) -> void:
-    if Input.is_action_just_pressed("shoot"):
-        if GameLoop.phase == GameLoop.Phase.COMBAT:
-            shoot()
-        else:
-            print("ЛКМ вне боя — жми Space")
-    if GameLoop.phase != GameLoop.Phase.COMBAT:
-        return
+    # Канон: в бою закрыт ИНВЕНТАРЬ, не ноги. Движение всегда.
     var direction := Vector2.ZERO
     direction.x = Input.get_axis("move_left", "move_right")
     direction.y = Input.get_axis("move_up", "move_down")
     velocity = direction.normalized() * speed
     move_and_slide()
+    if Input.is_action_just_pressed("shoot"):
+        if GameLoop.phase == GameLoop.Phase.COMBAT:
+            shoot()
+        else:
+            print("ЛКМ вне боя — стрельба только в COMBAT")
 
 func shoot() -> void:
     if weapon == null:
@@ -47,5 +46,4 @@ func take_damage(amount: float) -> void:
 func die() -> void:
     RunState.on_player_death()
     hp = max_hp
-    GameLoop.enter_prep()
-    print("Новый забег: HP восстановлен, фаза PREP")
+    print("Новый забег: HP восстановлен, данжен сброшен")
