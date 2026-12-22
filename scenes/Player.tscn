@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/Player.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/starter_weapon.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/PlayerCamera.gd" id="cam_script"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_p1"]
 radius = 15.0
@@ -19,3 +20,5 @@ color = Color(0, 1, 0, 1)
 
 [node name="Collision" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_p1")
+[node name="Camera2D" type="Camera2D" parent="."]
+script = ExtResource("cam_script")

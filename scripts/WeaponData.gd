@@ -8,4 +8,4 @@ extends Resource
 @export var meta_multiplier: float = 1.0
 
 func effective_base_damage() -> float:
-    return base_damage * clampf(meta_multiplier, 1.0, max_meta_multiplier)
+	return base_damage * clampf(meta_multiplier, 1.0, max_meta_multiplier)
