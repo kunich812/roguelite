@@ -8,6 +8,7 @@ var hp: float = 100.0
 
 func _ready() -> void:
     add_to_group("player")
+    z_index = 30
     hp = max_hp
     if weapon == null:
         weapon = WeaponData.new()

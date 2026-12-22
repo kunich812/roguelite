@@ -7,6 +7,7 @@ var max_range: float = 600.0
 var _traveled: float = 0.0
 
 func _ready() -> void:
+    z_index = 20
     body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:

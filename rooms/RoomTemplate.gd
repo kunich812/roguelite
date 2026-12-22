@@ -1,8 +1,15 @@
 extends Node2D
 
+signal player_entered(room: Node2D)
+
 const HALF := Vector2(300, 200)
 const DOOR_HALF := 60.0
 const THICK := 20.0
+
+var index: int = 0
+var cleared: bool = false
+var _door_shapes: Array[CollisionShape2D] = []
+var _door_visuals: Array[ColorRect] = []
 
 func _ready() -> void:
     var floor_rect := ColorRect.new()
@@ -25,6 +32,8 @@ func _ready() -> void:
     _marker("EnemySpawn2", Vector2(100, 100), true)
     _marker("DoorL", Vector2(-HALF.x, 0), false)
     _marker("DoorR", Vector2(HALF.x, 0), false)
+    _build_doors()
+    _build_entry_area()
 
 func _marker(n: String, pos: Vector2, is_spawn: bool) -> void:
     var m := Marker2D.new()
@@ -46,3 +55,51 @@ func _wall(parent: Node, center: Vector2, size: Vector2) -> void:
     vis.position = center - size / 2.0
     vis.size = size
     parent.add_child(vis)
+
+func _build_doors() -> void:
+    var body := StaticBody2D.new()
+    body.name = "DoorLocks"
+    add_child(body)
+    for side in [-1.0, 1.0]:
+        var cs := CollisionShape2D.new()
+        var rs := RectangleShape2D.new()
+        rs.size = Vector2(THICK, DOOR_HALF * 2.0)
+        cs.shape = rs
+        cs.position = Vector2(side * (HALF.x + THICK / 2.0), 0)
+        cs.disabled = true
+        body.add_child(cs)
+        _door_shapes.append(cs)
+        var vis := ColorRect.new()
+        vis.color = Color(0.75, 0.15, 0.15)
+        vis.position = cs.position - rs.size / 2.0
+        vis.size = rs.size
+        vis.visible = false
+        body.add_child(vis)
+        _door_visuals.append(vis)
+
+func lock_doors() -> void:
+    for cs in _door_shapes:
+        cs.disabled = false
+    for v in _door_visuals:
+        v.visible = true
+
+func unlock_doors() -> void:
+    for cs in _door_shapes:
+        cs.disabled = true
+    for v in _door_visuals:
+        v.visible = false
+
+func _build_entry_area() -> void:
+    var area := Area2D.new()
+    area.name = "EntryArea"
+    var cs := CollisionShape2D.new()
+    var rs := RectangleShape2D.new()
+    rs.size = HALF * 2.0 - Vector2(40, 40)
+    cs.shape = rs
+    area.add_child(cs)
+    add_child(area)
+    area.body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node2D) -> void:
+    if body.is_in_group("player"):
+        player_entered.emit(self)

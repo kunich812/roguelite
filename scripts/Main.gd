@@ -19,14 +19,16 @@ func _ready() -> void:
     layer.add_child(_hud)
     _build_dungeon()
     get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
-    print("=== Vertical slice boot (dungeon graph build) ===")
-    print("Space — бой/след.комната · WASD · ЛКМ · L — тест-добыча")
+    print("=== Vertical slice boot (arena-lock build) ===")
+    print("Space — первый бой · вход в боевую комнату — след.бой · WASD · ЛКМ · L — добыча")
 
 func _build_dungeon() -> void:
     for i in range(3):
         var room := ROOM_SCENE.instantiate()
+        room.index = i
         room.position = Vector2(i * ROOM_SPACING, 0)
         add_child(room)
+        room.player_entered.connect(_on_room_entered)
         _rooms.append(room)
         if i < 2:
             var conn := CONNECTOR_SCENE.instantiate()
@@ -34,11 +36,25 @@ func _build_dungeon() -> void:
             add_child(conn)
     print("Данжен построен: 3 комнаты + 2 коннектора")
 
+func _on_room_entered(room: Node2D) -> void:
+    if room.cleared or room.index == 0:
+        return
+    if GameLoop.phase != GameLoop.Phase.REWARD:
+        return
+    _start_combat(room)
+
 func _process(_delta: float) -> void:
     _refresh_hud()
     if GameLoop.phase == GameLoop.Phase.COMBAT and get_tree().get_nodes_in_group("enemy").is_empty():
-        GameLoop.enter_reward()
-        print(">>> КОМНАТА ЗАЧИЩЕНА <<< Space — следующая комната")
+        var room: Node2D = _rooms[_current_room_index]
+        room.cleared = true
+        room.unlock_doors()
+        if _current_room_index == _rooms.size() - 1:
+            print(">>> ДАНЖЕН ПРОЙДЕН <<< возврат в стартовую")
+            _reset_run()
+        else:
+            GameLoop.enter_reward()
+            print(">>> КОМНАТА ЗАЧИЩЕНА <<< двери открыты — иди в следующую комнату")
 
 func _refresh_hud() -> void:
     var inv := "открыт" if GameLoop.is_inventory_open_allowed() else "ЗАКРЫТ"
@@ -50,26 +66,26 @@ func _refresh_hud() -> void:
         if p.weapon:
             wname = p.weapon.display_name
     var enemies := get_tree().get_nodes_in_group("enemy").size()
-    _hud.text = "Фаза: %s  инв: %s  HP: %s  врагов: %s  комната: %s/3  оружие: %s\nДобыча забега: %s предм. / %s валюты (горит)   Мета: %s (не горит)\nSpace — бой/след. · WASD · ЛКМ · L — тест-добыча" % [GameLoop.phase_name(), inv, hp_txt, enemies, _current_room_index + 1, wname, RunState.run_loot.size(), RunState.run_currency, RunState.meta_currency]
+    var hint := "Space — первый бой" if GameLoop.phase == GameLoop.Phase.PREP else ("иди в следующую комнату" if GameLoop.phase == GameLoop.Phase.REWARD else "двери заперты — зачисти комнату")
+    _hud.text = "Фаза: %s  инв: %s  HP: %s  врагов: %s  комната: %s/3  оружие: %s\nДобыча забега: %s предм. / %s валюты (горит)   Мета: %s (не горит)\n%s · WASD · ЛКМ · L — тест-добыча" % [GameLoop.phase_name(), inv, hp_txt, enemies, _current_room_index + 1, wname, RunState.run_loot.size(), RunState.run_currency, RunState.meta_currency, hint]
 
 func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("start_combat"):
         match GameLoop.phase:
             GameLoop.Phase.PREP:
-                _enter_room_combat()
+                _start_combat(_rooms[0])
             GameLoop.Phase.COMBAT:
                 _force_exit_combat()
-            GameLoop.Phase.REWARD:
-                _next_room()
     elif event.is_action_pressed("debug_loot"):
         RunState.add_run_currency(5)
         RunState.add_run_loot("тест-предмет")
         print("Отладка: +добыча забега (сгорит при смерти)")
 
-func _enter_room_combat() -> void:
+func _start_combat(room: Node2D) -> void:
+    _current_room_index = room.index
     GameLoop.enter_combat()
-    print(">>> БОЙ НАЧАЛСЯ (комната %s) <<<" % (_current_room_index + 1))
-    var room: Node2D = _rooms[_current_room_index]
+    room.lock_doors()
+    print(">>> БОЙ НАЧАЛСЯ (комната %s) <<< двери заперты" % (room.index + 1))
     for marker in room.get_children():
         if marker.is_in_group("enemy_spawn"):
             var e := ENEMY_SCENE.instantiate()
@@ -79,16 +95,16 @@ func _enter_room_combat() -> void:
 func _force_exit_combat() -> void:
     for enemy in get_tree().get_nodes_in_group("enemy"):
         enemy.queue_free()
+    var room: Node2D = _rooms[_current_room_index]
+    room.cleared = true
+    room.unlock_doors()
     GameLoop.enter_reward()
     print(">>> БОЙ ЗАКОНЧЕН (вручную) <<<")
 
-func _next_room() -> void:
-    if _current_room_index < _rooms.size() - 1:
-        _current_room_index += 1
-        get_node("Player").global_position = _rooms[_current_room_index].get_node("SpawnPoint").global_position
-        _enter_room_combat()
-    else:
-        print(">>> ДАНЖЕН ПРОЙДЕН <<< возврат в стартовую")
-        _current_room_index = 0
-        get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
-        GameLoop.enter_prep()
+func _reset_run() -> void:
+    for r in _rooms:
+        r.cleared = false
+        r.unlock_doors()
+    _current_room_index = 0
+    get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
+    GameLoop.enter_prep()
