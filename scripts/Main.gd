@@ -30,8 +30,17 @@ func _ready() -> void:
     _build_dungeon()
     RunState.run_reset.connect(_reset_run)
     get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
+    _ignore_world_mouse(self)
     print("=== Vertical slice boot (portal build) ===")
     print("Space — первый бой · вход в боевую — бой · WASD всегда · ЛКМ в бою · L — добыча · M/Shift+M — мета")
+
+func _ignore_world_mouse(node: Node) -> void:
+    if node is CanvasLayer:
+        return
+    if node is Control:
+        node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    for c in node.get_children():
+        _ignore_world_mouse(c)
 
 func _build_dungeon() -> void:
     for i in range(3):
@@ -101,8 +110,6 @@ func _finish_room(room: Node2D) -> void:
     else:
         print(">>> КОМНАТА ЗАЧИЩЕНА <<< двери открыты — иди в следующую комнату")
 
-# Портал = явное намеренное действие игрока (канон: «босс → портал»).
-# Никаких авто-срабатываний на выход из комнаты.
 func _spawn_portal(room: Node2D) -> void:
     var portal := Area2D.new()
     portal.name = "Portal"
@@ -116,10 +123,10 @@ func _spawn_portal(room: Node2D) -> void:
     vis.color = Color(0.6, 0.2, 0.9, 0.8)
     vis.size = Vector2(60.0, 60.0)
     vis.position = Vector2(-30.0, -30.0)
-    vis.mouse_filter = Control.MOUSE_FILTER_IGNORE
     portal.add_child(vis)
     room.add_child(portal)
     portal.position = room.get_node("SpawnPoint").position + Vector2(0.0, 70.0)
+    _ignore_world_mouse(portal)
     portal.body_entered.connect(_on_portal_entered)
 
 func _on_portal_entered(body: Node2D) -> void:
@@ -183,6 +190,7 @@ func _start_combat(room: Node2D) -> void:
             var e := ENEMY_SCENE.instantiate()
             e.global_position = marker.global_position
             add_child(e)
+            _ignore_world_mouse(e)
 
 func _force_exit_combat() -> void:
     for enemy in get_tree().get_nodes_in_group("enemy"):
@@ -196,6 +204,7 @@ func _spawn_buff_pickup(room: Node2D) -> void:
     bp.buff = res
     bp.global_position = room.get_node("SpawnPoint").global_position + Vector2(40.0, 0)
     add_child(bp)
+    _ignore_world_mouse(bp)
     print(">>> БАФ ВЫПАЛ <<< %s — фиолетовый квадрат, подбери" % res.display_name)
 
 func _reset_run() -> void:

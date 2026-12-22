@@ -15,6 +15,7 @@ func _ready() -> void:
     hp = max_hp
     if weapon == null:
         weapon = WeaponData.new()
+    _ignore_world_mouse(self)
 
 func _physics_process(_delta: float) -> void:
     var direction := Vector2.ZERO
@@ -23,7 +24,6 @@ func _physics_process(_delta: float) -> void:
     velocity = direction.normalized() * speed
     move_and_slide()
 
-# Событийная стрельба: один клик = одна пуля, без пропусков на быстрых тапах.
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
         if get_viewport().gui_get_hovered_control() is BaseButton:
@@ -41,10 +41,21 @@ func shoot() -> void:
     _last_aim = dir
     var bullet := preload("res://scenes/Bullet.tscn").instantiate()
     get_tree().current_scene.add_child(bullet)
+    _ignore_world_mouse(bullet)
     bullet.global_position = global_position + dir * 20.0
     bullet.direction = dir
     bullet.damage = effective_damage()
     bullet.max_range = weapon.attack_range
+
+# Мировые Control-визуалы (ColorRect-пол/стены/спрайты) не должны жрать мышь.
+# UI в CanvasLayer (попапы, кнопки) — не трогаем, там перехват нужен.
+func _ignore_world_mouse(node: Node) -> void:
+    if node is CanvasLayer:
+        return
+    if node is Control:
+        node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    for c in node.get_children():
+        _ignore_world_mouse(c)
 
 func get_buff_multiplier() -> float:
     var mult := 1.0
