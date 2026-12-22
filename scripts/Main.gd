@@ -8,7 +8,8 @@ const ROOM_SPACING := 800.0
 var _hud: Label
 var _rooms: Array = []
 var _current_room_index: int = 0
-var _dungeon_cleared := false
+var _waiting_for_cycle := false
+var _cycle_trigger: Area2D
 
 func _ready() -> void:
 	var layer := CanvasLayer.new()
@@ -81,11 +82,6 @@ func _refresh_hud() -> void:
 	_hud.text = "Фаза: %s  инв: %s  HP: %s  врагов: %s  комната: %s/3  оружие: %s\nДобыча забега: %s предм. / %s валюты (горит)   Мета: %s (не горит)\n%s · WASD · ЛКМ · L — тест-добыча" % [GameLoop.phase_name(), inv, hp_txt, enemies, _current_room_index + 1, wname, RunState.run_loot.size(), RunState.run_currency, RunState.meta_currency, hint]
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _dungeon_cleared and event.is_action_pressed("start_combat"):
-		var r := _room_at_player()
-		if r and r.index == 0:
-			_new_cycle()
-			return
 	if event.is_action_pressed("start_combat"):
 		match GameLoop.phase:
 			GameLoop.Phase.PREP:
@@ -145,3 +141,23 @@ func _new_cycle() -> void:
 	get_node("Player").global_position = _rooms[0].get_node("SpawnPoint").global_position
 	GameLoop.enter_prep()
 	print(">>> НОВЫЙ КРУГ <<< добыча забега сохранена, комнаты перезаряжены")
+
+func _activate_cycle_trigger() -> void:
+    if _cycle_trigger == null:
+        _cycle_trigger = Area2D.new()
+        _cycle_trigger.name = "CycleTrigger"
+        var col := CollisionShape2D.new()
+        col.shape = CircleShape2D.new()
+        (col.shape as CircleShape2D).radius = 50.0
+        _cycle_trigger.add_child(col)
+        _rooms[0].add_child(_cycle_trigger)
+        _cycle_trigger.global_position = _rooms[0].get_node("SpawnPoint").global_position
+        _cycle_trigger.body_entered.connect(_on_cycle_trigger)
+    _cycle_trigger.monitoring = true
+    print(">>> ТРИГГЕР АКТИВЕН <<< зайди в круг в стартовой")
+
+func _on_cycle_trigger(body: Node2D) -> void:
+    if body.is_in_group("player") and _waiting_for_cycle:
+        _waiting_for_cycle = false
+        _cycle_trigger.monitoring = false
+        _new_cycle()
